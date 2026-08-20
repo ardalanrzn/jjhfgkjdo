@@ -166,3 +166,25 @@ const COUNTERS = {
   "Uranus": ["Gusion", "Karina", "Lesley"],
   "Alucard": ["Khufra", "Ling", "Franco"],
 };
+
+// Small set of well-known synergy pairings (engage->follow-up, peel->carry,
+// setup->burst) used to power live pick suggestions. Not exhaustive.
+const SYNERGY = {
+  "Tigreal": ["Miya", "Karrie", "Granger", "Bruno", "Aulus"],
+  "Franco": ["Selena", "Gusion", "Karina", "Lancelot"],
+  "Angela": ["Yu Zhong", "Chou", "Aldous", "Gusion", "Alucard"],
+  "Diggie": ["Fanny", "Gusion", "Ling", "Alucard"],
+  "Estes": ["Yu Zhong", "Freya", "Aldous"],
+  "Rafaela": ["Kaja", "Chou", "Ling"],
+  "Khufra": ["Melissa", "Wanwan", "Claude", "Karrie"],
+  "Atlas": ["Melissa", "Beatrix", "Claude", "Granger"],
+  "Minotaur": ["Karrie", "Claude", "Wanwan", "Melissa"],
+  "Faramis": ["Yu Zhong", "Alucard", "Balmond"],
+  "Mathilda": ["Ling", "Fanny", "Lancelot"],
+  "Carmilla": ["Karrie", "Brody", "Claude"],
+  "Kaja": ["Rafaela", "Angela"],
+  "Johnson": ["Yu Zhong", "Aldous", "Chou"],
+  "Gatotkaca": ["Yu Zhong", "Aldous"],
+  "Chip": ["Hanabi", "Melissa"],
+  "Floryn": ["Aulus", "Karrie", "Claude"],
+};

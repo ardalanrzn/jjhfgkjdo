@@ -1,6 +1,10 @@
-// ---------- Draft sequence (standard MLBB draft-pick order) ----------
-// 6 bans alternating, then 10 picks in 1-2-2-2-2-1 snake order.
+// ---------- Draft sequence (custom draft-pick order) ----------
+// 10 bans alternating (5 per team), then 10 picks in 1-2-2-2-2-1 snake order.
 const SEQUENCE = [
+  { type: "ban", team: "blue" },
+  { type: "ban", team: "red" },
+  { type: "ban", team: "blue" },
+  { type: "ban", team: "red" },
   { type: "ban", team: "blue" },
   { type: "ban", team: "red" },
   { type: "ban", team: "blue" },
@@ -43,13 +47,14 @@ const state = {
   picked: { blue: [], red: [] },
   actions: [], // {step, type, team, hero}
   mySide: "blue",
+  myRole: "any",
   filterRole: "all",
   filterLane: "all",
   query: "",
   timerSeconds: null,
   timerTotal: 0,
   timerHandle: null,
-  banDuration: 15,
+  banDuration: 30,
   pickDuration: 30,
 };
 
@@ -176,7 +181,7 @@ function renderSlots() {
   const banStrip = $("#ban-strip");
   banStrip.innerHTML = "";
   const bans = state.actions.filter(a => a.type === "ban");
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 10; i++) {
     const a = bans[i];
     const div = document.createElement("div");
     div.className = "ban-chip" + (a ? ` filled ${a.team}` : "");
@@ -245,15 +250,30 @@ function renderGrid() {
   }
 }
 
+function isBlindPick(action) {
+  return action.type === "pick" && state.picked.blue.length === 0 && state.picked.red.length === 0;
+}
+
 function renderSuggestions() {
   suggestionList.innerHTML = "";
   const action = currentAction();
+  const blindBanner = $("#blind-pick-banner");
+
   if (!action) {
+    blindBanner.classList.remove("show");
     suggestionList.innerHTML = `<div class="empty-state">No more suggestions — draft's done. GL!</div>`;
     return;
   }
 
-  const suggestions = buildSuggestions(action);
+  const blind = isBlindPick(action);
+  blindBanner.classList.toggle("show", blind);
+  $("#suggestions-title").textContent = blind
+    ? "Blind Pick — safe first picks"
+    : action.type === "ban"
+    ? "Suggested bans"
+    : "Suggested picks";
+
+  const suggestions = blind ? buildBlindPickSuggestions(action) : buildSuggestions(action);
   if (suggestions.length === 0) {
     suggestionList.innerHTML = `<div class="empty-state">No strong signal yet — pick on read.</div>`;
     return;
@@ -265,7 +285,10 @@ function renderSuggestions() {
     div.innerHTML = `
       <div class="avatar small" style="--role-color:${primaryRoleColor(heroById[s.name])}">${initials(s.name)}</div>
       <div class="suggestion-text">
-        <div class="suggestion-name">${s.name}</div>
+        <div class="suggestion-name-row">
+          <div class="suggestion-name">${s.name}</div>
+          <div class="power-badge">PWR ${s.power}</div>
+        </div>
         <div class="suggestion-reason">${s.reason}</div>
       </div>
     `;
@@ -274,57 +297,109 @@ function renderSuggestions() {
   }
 }
 
+function tierScore(hero) {
+  if (hero.tier === "S") return 30;
+  if (hero.tier === "A") return 20;
+  return 10;
+}
+
+// Scores every available hero for the current turn, attaches a human-readable
+// reason (counters / synergy / role-fill / meta), and returns the top 5
+// sorted by power score, descending.
 function buildSuggestions(action) {
-  const out = [];
-  const seen = new Set();
-  const add = (name, reason) => {
-    if (seen.has(name) || isHeroTaken(name)) return;
-    seen.add(name);
-    out.push({ name, reason });
-  };
+  const candidates = HEROES.filter(h => !isHeroTaken(h.name));
+  const enemyTeam = action.team === "blue" ? "red" : "blue";
+  const enemyPicks = state.picked[enemyTeam];
+  const allyPicks = state.picked[action.team];
+  const counts = teamRoleCounts(action.team);
+  const priority = ["tank", "support", "marksman", "mage", "fighter", "assassin"];
+  const missingRoles = priority.filter(r => !counts[r]);
+  const topMissingRole = missingRoles[0];
 
-  if (action.type === "pick") {
-    // 1) counter the enemy's most recent pick
-    const enemy = action.team === "blue" ? "red" : "blue";
-    const lastEnemyPick = state.picked[enemy][state.picked[enemy].length - 1];
-    if (lastEnemyPick && COUNTERS[lastEnemyPick]) {
-      for (const c of COUNTERS[lastEnemyPick]) {
-        add(c, `Strong counter to ${lastEnemyPick}`);
+  const scored = candidates.map(hero => {
+    let power = tierScore(hero);
+    const reasons = [];
+
+    if (action.type === "pick") {
+      // counters vs enemy picks
+      for (const enemyHero of enemyPicks) {
+        if (COUNTERS[enemyHero] && COUNTERS[enemyHero].includes(hero.name)) {
+          power += 18;
+          reasons.push(`Counters ${enemyHero}`);
+        }
       }
-    }
-
-    // 2) fill your own team's biggest role gap
-    const counts = teamRoleCounts(action.team);
-    const priority = ["tank", "support", "marksman", "mage", "fighter", "assassin"];
-    const missing = priority.filter(r => !counts[r]);
-    for (const role of missing.slice(0, 2)) {
-      const candidates = HEROES
-        .filter(h => h.roles.includes(role) && !isHeroTaken(h.name))
-        .sort((a, b) => (b.tier === "S") - (a.tier === "S"));
-      if (candidates[0]) add(candidates[0].name, `Fills open ${ROLE_LABEL[role]} slot`);
-    }
-
-    // 3) current-patch meta picks still available
-    const metaAvailable = HEROES.filter(h => h.tier === "S" && !isHeroTaken(h.name));
-    for (const h of metaAvailable.slice(0, 2)) {
-      add(h.name, "Top meta pick this patch (2.1.95)");
-    }
-  } else {
-    // ban phase: suggest banning enemy-favored meta heroes not yet taken
-    const metaAvailable = HEROES.filter(h => h.tier === "S" && !isHeroTaken(h.name));
-    for (const h of metaAvailable) {
-      add(h.name, "High-priority ban — dominant this patch");
-    }
-    // also suggest banning hard counters to your own likely picks
-    const myCounts = teamRoleCounts(state.mySide);
-    if (Object.keys(myCounts).length === 0) {
-      for (const h of HEROES.filter(h => h.tier === "S").slice(0, 3)) {
-        add(h.name, "Contest early — strong first-phase target");
+      // synergy with own picks
+      for (const ally of allyPicks) {
+        const synergizes =
+          (SYNERGY[ally] && SYNERGY[ally].includes(hero.name)) ||
+          (SYNERGY[hero.name] && SYNERGY[hero.name].includes(ally));
+        if (synergizes) {
+          power += 12;
+          reasons.push(`Synergy with ${ally}`);
+        }
       }
+      // fills your team's biggest open role
+      if (topMissingRole && hero.roles.includes(topMissingRole)) {
+        power += 10;
+        reasons.push(`Fills open ${ROLE_LABEL[topMissingRole]} slot`);
+      }
+      // matches the role you told the app you play, only on your own turn
+      if (state.myRole !== "any" && action.team === state.mySide && hero.roles.includes(state.myRole)) {
+        power += 14;
+        reasons.push(`Matches your role (${ROLE_LABEL[state.myRole]})`);
+      }
+      if (hero.tier === "S") reasons.push("Top meta pick this patch (2.1.95)");
+    } else {
+      // ban phase: prioritize denying strong/meta heroes and hard counters
+      // to whatever your own team has already committed to.
+      if (hero.tier === "S") {
+        power += 12;
+        reasons.push("Dominant this patch — high-priority ban");
+      }
+      for (const ally of state.picked[state.mySide]) {
+        if (COUNTERS[ally] && COUNTERS[ally].includes(hero.name)) {
+          power += 14;
+          reasons.push(`Hard-counters your ${ally}`);
+        }
+      }
+      if (reasons.length === 0) reasons.push("Flexible, strong pick worth denying");
     }
-  }
 
-  return out.slice(0, 5);
+    return { name: hero.name, power, reason: reasons.slice(0, 2).join(" · ") || "Solid available option" };
+  });
+
+  scored.sort((a, b) => b.power - a.power);
+  return scored.slice(0, 5);
+}
+
+// Special-cased suggestion set for the very first pick of the draft, when
+// no picks exist yet on either side — only the ban list is known.
+function buildBlindPickSuggestions(action) {
+  const candidates = HEROES.filter(h => !isHeroTaken(h.name));
+
+  const scored = candidates.map(hero => {
+    let power = tierScore(hero);
+    const reasons = [];
+
+    if (hero.tier === "S") {
+      power += 15;
+      reasons.push("Strong regardless of matchup this patch");
+    }
+    if (hero.roles.length > 1) {
+      power += 8;
+      reasons.push("Flexible role — safe into the unknown");
+    }
+    if (state.myRole !== "any" && hero.roles.includes(state.myRole)) {
+      power += 14;
+      reasons.push(`Matches your role (${ROLE_LABEL[state.myRole]})`);
+    }
+    if (reasons.length === 0) reasons.push("Safe, low-risk first pick");
+
+    return { name: hero.name, power, reason: reasons.slice(0, 2).join(" · ") };
+  });
+
+  scored.sort((a, b) => b.power - a.power);
+  return scored.slice(0, 5);
 }
 
 // ---------- Actions ----------
@@ -407,6 +482,15 @@ buildFilterChips(
   v => { state.filterLane = v; setActiveChip(laneFilters, v); renderGrid(); }
 );
 setActiveChip(laneFilters, "all");
+
+const myRoleFilters = $("#my-role-select");
+buildFilterChips(
+  myRoleFilters,
+  ["any", "tank", "fighter", "assassin", "mage", "marksman", "support"],
+  v => (v === "any" ? "Any Role" : ROLE_LABEL[v]),
+  v => { state.myRole = v; setActiveChip(myRoleFilters, v); renderSuggestions(); }
+);
+setActiveChip(myRoleFilters, "any");
 
 searchInput.addEventListener("input", e => {
   state.query = e.target.value;

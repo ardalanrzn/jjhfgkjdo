@@ -93,9 +93,11 @@ body {
 }
 .timer-num.urgent { color: var(--red); }
 
+.my-role-section { padding: 6px 16px 2px; }
+
 .ban-strip {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 6px;
   padding: 0 16px 10px;
 }
@@ -148,6 +150,20 @@ body {
 
 .suggestions-section { padding: 4px 16px 10px; }
 .section-title { font-size: 12px; font-weight: 800; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+
+.blind-pick-banner {
+  display: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1a1400;
+  background: var(--accent);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  line-height: 1.4;
+}
+.blind-pick-banner.show { display: block; }
+
 .suggestion-list { display: flex; flex-direction: column; gap: 6px; }
 .suggestion-item {
   display: flex; align-items: center; gap: 10px;
@@ -156,7 +172,19 @@ body {
 }
 .suggestion-item:active { transform: scale(0.98); }
 .avatar.small { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: #fff; background: var(--role-color, #555); flex-shrink: 0; }
+.suggestion-text { flex: 1; min-width: 0; }
+.suggestion-name-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .suggestion-name { font-weight: 700; font-size: 13px; }
+.power-badge {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--accent);
+  background: rgba(245, 197, 66, 0.12);
+  border: 1px solid rgba(245, 197, 66, 0.35);
+  border-radius: 6px;
+  padding: 2px 6px;
+  flex-shrink: 0;
+}
 .suggestion-reason { font-size: 11px; color: var(--text-dim); }
 
 .controls { padding: 4px 16px; display: flex; flex-direction: column; gap: 8px; }

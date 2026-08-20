@@ -17,6 +17,11 @@
   <button id="side-toggle" class="side-toggle blue">Playing: Blue Team</button>
 </header>
 
+<section class="my-role-section">
+  <div class="section-title">My role</div>
+  <div id="my-role-select" class="chip-row"></div>
+</section>
+
 <section class="draft-status">
   <div id="turn-banner" class="turn-banner">Loading…</div>
   <div class="timer-wrap">
@@ -42,7 +47,10 @@
 </section>
 
 <section class="suggestions-section">
-  <div class="section-title">Suggested for this turn</div>
+  <div id="blind-pick-banner" class="blind-pick-banner">
+    🙈 Blind Pick — you're choosing before any picks are visible. Suggestions below favor safe, flexible heroes.
+  </div>
+  <div id="suggestions-title" class="section-title">Suggested for this turn</div>
   <div id="suggestion-list" class="suggestion-list"></div>
 </section>
 

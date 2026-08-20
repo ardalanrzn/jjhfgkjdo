@@ -5,16 +5,25 @@ by the *idea* of draftmlbb.com but with its own code, design, and feature set �
 no code was copied from that site.
 
 ## What it does
-- Standard MLBB draft-pick sequence: 6 alternating bans, then 10 picks in
-  1-2-2-2-2-1 snake order. The state machine auto-advances — you never manually
-  declare "ban 3" or "pick 2", it just knows whose turn it is and what type of
-  action it is.
+- Draft-pick sequence: **10 alternating bans (5 per team)**, then 10 picks in
+  1-2-2-2-2-1 snake order. The state machine auto-advances — you never
+  manually declare "ban 3" or "pick 2", it just knows whose turn it is and
+  what type of action it is.
+- **My Role selector** — tell the app which role you play (tank, fighter,
+  assassin, mage, marksman, support); suggestions on your team's turn get a
+  boost toward heroes in that role.
 - One-tap hero grid, filterable by **role** and **lane**, plus instant search.
-- Live **suggestion panel** that updates every turn: counters to the enemy's
-  last pick, your team's biggest open role, and current-patch (2.1.95) meta
-  picks still on the board.
-- Per-turn **countdown timer** (default 15s bans / 30s picks, edit in `app.js`)
-  so you can rep the real time pressure of ranked draft.
+- **Blind Pick section** — automatically shown when it's the very first pick
+  of the draft (no picks visible yet on either side, only bans). Suggestions
+  in this mode favor safe, flexible, patch-strong heroes instead of counters,
+  since there's nothing to counter yet.
+- Live **suggestion panel**, always 5 alternatives, each with:
+  - a short reason (`Counters X`, `Synergy with Y`, `Fills open role`, etc.)
+  - a **power number** blending current-patch tier, counter value, synergy
+    value, role fit, and your declared role
+  - sorted highest power first
+- Per-turn **30-second countdown timer** for both bans and picks (edit
+  `banDuration` / `pickDuration` in `app.js` if you want them different).
 - Roster includes **Hirara** and **Marcel**, and flags a few Patch 2.1.95
   changes (Kaja rework, Gord nerf, Novaria buff) plus current S-tier picks.
 - Installable as a **PWA** — works offline once installed, home-screen icon,
